@@ -2,6 +2,28 @@ import os
 import subprocess
 import sys
 
+from google.genai import types
+
+
+schema_run_python_file = types.FunctionDeclaration(
+    name="run_python_file",
+    description="Runs a given python program. Additional arguments are optional. Constrained to the working directory.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path to the python file to run, relative to the working directory",
+            ),
+            "args": types.Schema(
+                type=types.Type.ARRAY,
+                description="List of additional arguments to supply to the python program",
+                items=types.Schema(type=types.Type.STRING),
+            )
+        },
+    ),
+)
+
 def run_python_file(working_directory, file_path, args=[]):
      # Replace to handle calling from within functions dir
     abs_working = os.path.abspath(working_directory).replace("/functions", "")

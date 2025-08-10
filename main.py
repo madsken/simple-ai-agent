@@ -1,8 +1,11 @@
-import os
 import sys
-from dotenv import load_dotenv
+import os
 from google import genai
 from google.genai import types
+from dotenv import load_dotenv
+
+from prompts import system_prompt
+from call_function import call_function, available_functions
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -29,13 +32,34 @@ def main():
         verbose = True
         user_prompt = user_prompt.replace(" --verbose", "")
 
+
     message = [
         types.Content(role="user", parts=[types.Part(text=user_prompt)]),
     ]
 
-    response = get_content(client, message)
-    print("Response: ")
-    print(response.text)
+    response = get_content(client, message, available_functions)
+
+    if not response.function_calls:
+        print("Response:")
+        print(response.text)
+        return
+    
+
+    response_function_call = response.function_calls
+    function_responses = []
+    for function_call in response.function_calls:
+        function_call_result = call_function(function_call, verbose)
+        if (
+            not function_call_result.parts
+            or not function_call_result.parts[0].function_response
+        ):
+            raise Exception("empty function call result")
+        if verbose:
+            print(f"-> {function_call_result.parts[0].function_response.response}")
+        function_responses.append(function_call_result.parts[0])
+
+    if not function_responses:
+        raise Exception("no function responses generated, exiting.")
 
     if verbose:
         metadata = response.usage_metadata
@@ -43,12 +67,18 @@ def main():
         print(f"Prompt tokens: {metadata.prompt_token_count}")
         print(f"Response tokens: {metadata.candidates_token_count}")
 
-def get_content(client, messages):
+def get_content(client, messages, available_functions):
     response = client.models.generate_content(
         model=model, 
-        contents=messages
+        contents=messages,
+        config=types.GenerateContentConfig(
+            tools=[available_functions], system_instruction=system_prompt
+            )
     )
+    
     return response
+
+
 
 if __name__ == "__main__":
     main()

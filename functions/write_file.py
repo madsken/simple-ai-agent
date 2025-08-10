@@ -1,4 +1,25 @@
 import os
+from google.genai import types
+
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Writes contents to the spcefied file, overriding existing contents. If the file does not exist, the file will be created and written to. Constrained to the working directory.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path to the file to write to, relative to the working directory",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="Contents to write to file. Overrides existing content",
+            )
+        },
+    ),
+)
+
 
 def write_file(working_directory, file_path, content):
     # Replace to handle calling from within functions dir
